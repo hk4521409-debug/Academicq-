@@ -1,0 +1,768 @@
+import { useState, useEffect, useRef } from "react";
+import { LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, RadialBarChart, RadialBar } from "recharts";
+
+// ============================================================
+// DATA & CONSTANTS
+// ============================================================
+const ROLES = [
+  { id: "super_admin", label: "Super Admin", icon: "👑", color: "#ff6b35" },
+  { id: "university_admin", label: "University Admin", icon: "🏛️", color: "#4ecdc4" },
+  { id: "faculty", label: "Faculty", icon: "👨‍🏫", color: "#45b7d1" },
+  { id: "student", label: "Student", icon: "🎓", color: "#96ceb4" },
+  { id: "hod", label: "HOD", icon: "🏢", color: "#ffeaa7" },
+  { id: "accountant", label: "Accountant", icon: "💰", color: "#dda0dd" },
+  { id: "librarian", label: "Librarian", icon: "📚", color: "#98d8c8" },
+  { id: "placement", label: "Placement Officer", icon: "💼", color: "#f7dc6f" },
+  { id: "hostel", label: "Hostel Warden", icon: "🏠", color: "#82e0aa" },
+  { id: "transport", label: "Transport Manager", icon: "🚌", color: "#85c1e9" },
+  { id: "parent", label: "Parent Portal", icon: "👨‍👩‍👧", color: "#f1948a" },
+  { id: "alumni", label: "Alumni", icon: "🌟", color: "#a9cce3" },
+];
+
+const performanceData = [
+  { month: "Jan", score: 72, attendance: 88, assignments: 65 },
+  { month: "Feb", score: 78, attendance: 91, assignments: 72 },
+  { month: "Mar", score: 75, attendance: 85, assignments: 80 },
+  { month: "Apr", score: 82, attendance: 93, assignments: 78 },
+  { month: "May", score: 88, attendance: 90, assignments: 85 },
+  { month: "Jun", score: 85, attendance: 87, assignments: 90 },
+];
+
+const deptData = [
+  { name: "CSE", students: 450, faculty: 28, avg: 82 },
+  { name: "ECE", students: 380, faculty: 24, avg: 79 },
+  { name: "MECH", students: 320, faculty: 22, avg: 75 },
+  { name: "CIVIL", students: 280, faculty: 18, avg: 77 },
+  { name: "MBA", students: 200, faculty: 15, avg: 84 },
+];
+
+const pieData = [
+  { name: "Excellent", value: 32, color: "#00d4aa" },
+  { name: "Good", value: 28, color: "#4ecdc4" },
+  { name: "Average", value: 25, color: "#ffe66d" },
+  { name: "Poor", value: 15, color: "#ff6b6b" },
+];
+
+const feeData = [
+  { month: "Jan", collected: 2800000, pending: 450000 },
+  { month: "Feb", collected: 3200000, pending: 380000 },
+  { month: "Mar", collected: 2950000, pending: 520000 },
+  { month: "Apr", collected: 3100000, pending: 290000 },
+  { month: "May", collected: 3400000, pending: 210000 },
+];
+
+const placementData = [
+  { company: "Google", package: 42, students: 8 },
+  { company: "Amazon", package: 38, students: 12 },
+  { company: "Microsoft", package: 35, students: 10 },
+  { company: "Infosys", package: 12, students: 45 },
+  { company: "TCS", package: 10, students: 60 },
+];
+
+const aiInsights = {
+  super_admin: [
+    { type: "alert", msg: "3 departments below performance threshold — action needed" },
+    { type: "predict", msg: "Projected enrollment increase of 12% next semester" },
+    { type: "tip", msg: "Fee collection rate improved 8% from last quarter" },
+  ],
+  student: [
+    { type: "predict", msg: "AI predicts 87% exam score if current pace maintained" },
+    { type: "alert", msg: "Attendance at 74% — minimum 75% required. Attend next 2 classes!" },
+    { type: "tip", msg: "3 assignments due this week. Start with Data Structures first." },
+  ],
+  faculty: [
+    { type: "predict", msg: "12 students at dropout risk in your section — review attached" },
+    { type: "tip", msg: "AI generated 5 exam questions based on syllabus coverage" },
+    { type: "alert", msg: "Workload exceeds recommended hours by 15% this month" },
+  ],
+  accountant: [
+    { type: "alert", msg: "48 students flagged as fee defaulters — send reminders" },
+    { type: "predict", msg: "Cash flow projection: ₹42L surplus expected this quarter" },
+    { type: "tip", msg: "Scholarship disbursements pending for 23 students" },
+  ],
+};
+
+const modules = {
+  super_admin: ["Overview", "All Departments", "User Management", "System Settings", "Analytics", "AI Reports", "Security"],
+  university_admin: ["Dashboard", "Students", "Faculty", "Courses", "Departments", "Events", "Reports"],
+  faculty: ["Dashboard", "My Classes", "Attendance", "Assignments", "Exams", "AI Tools", "Leave"],
+  student: ["Dashboard", "My Courses", "Attendance", "Assignments", "Exams", "Fees", "Library", "Placement"],
+  hod: ["Dashboard", "Department", "Faculty", "Curriculum", "Research", "Reports"],
+  accountant: ["Dashboard", "Fee Collection", "Scholarships", "Payroll", "Expenses", "Reports"],
+  librarian: ["Dashboard", "Books", "Issues", "Returns", "Digital Library", "Reports"],
+  placement: ["Dashboard", "Companies", "Students", "Drives", "Analytics", "Alumni"],
+  hostel: ["Dashboard", "Rooms", "Students", "Complaints", "Visitors", "Mess"],
+  transport: ["Dashboard", "Routes", "Vehicles", "Students", "Tracking", "Maintenance"],
+  parent: ["Dashboard", "Child Progress", "Attendance", "Fees", "Messages", "Reports"],
+  alumni: ["Dashboard", "Network", "Jobs", "Events", "Mentorship", "Donate"],
+};
+
+// ============================================================
+// COMPONENTS
+// ============================================================
+
+function StatCard({ icon, label, value, sub, color, trend }) {
+  return (
+    <div style={{
+      background: "rgba(255,255,255,0.05)",
+      border: "1px solid rgba(255,255,255,0.1)",
+      borderRadius: 16,
+      padding: "20px 24px",
+      backdropFilter: "blur(20px)",
+      position: "relative",
+      overflow: "hidden",
+      transition: "transform 0.2s, box-shadow 0.2s",
+      cursor: "default",
+    }}
+      onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-4px)"; e.currentTarget.style.boxShadow = `0 20px 40px ${color}33`; }}
+      onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "none"; }}
+    >
+      <div style={{ position: "absolute", top: 0, right: 0, width: 80, height: 80, background: `radial-gradient(circle at top right, ${color}22, transparent)`, borderRadius: "0 16px 0 80px" }} />
+      <div style={{ fontSize: 28, marginBottom: 8 }}>{icon}</div>
+      <div style={{ fontSize: 28, fontWeight: 800, color: "#fff", letterSpacing: -1 }}>{value}</div>
+      <div style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", marginTop: 2 }}>{label}</div>
+      {sub && <div style={{ fontSize: 12, color, marginTop: 6, fontWeight: 600 }}>{trend === "up" ? "↑" : "↓"} {sub}</div>}
+    </div>
+  );
+}
+
+function AIInsightCard({ insight }) {
+  const colors = { alert: "#ff6b6b", predict: "#00d4aa", tip: "#ffe66d" };
+  const icons = { alert: "⚠️", predict: "🤖", tip: "💡" };
+  return (
+    <div style={{
+      display: "flex", gap: 12, alignItems: "flex-start",
+      padding: "14px 16px",
+      background: `${colors[insight.type]}11`,
+      border: `1px solid ${colors[insight.type]}33`,
+      borderRadius: 12, marginBottom: 10,
+    }}>
+      <span style={{ fontSize: 18 }}>{icons[insight.type]}</span>
+      <div>
+        <div style={{ fontSize: 11, color: colors[insight.type], fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, marginBottom: 3 }}>{insight.type}</div>
+        <div style={{ fontSize: 13, color: "rgba(255,255,255,0.8)", lineHeight: 1.5 }}>{insight.msg}</div>
+      </div>
+    </div>
+  );
+}
+
+function ChatBot({ onClose }) {
+  const [messages, setMessages] = useState([
+    { role: "ai", text: "Hello! I'm UniVerseAI Assistant. How can I help you today?" }
+  ]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const endRef = useRef(null);
+
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+
+  const send = async () => {
+    if (!input.trim()) return;
+    const userMsg = input.trim();
+    setInput("");
+    setMessages(m => [...m, { role: "user", text: userMsg }]);
+    setLoading(true);
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1000,
+          system: "You are UniVerseAI, an intelligent academic assistant for a university ERP system. Help students, faculty, and staff with academic queries, schedules, grades, library resources, placement info, and university policies. Be concise and helpful.",
+          messages: [{ role: "user", content: userMsg }]
+        })
+      });
+      const data = await res.json();
+      const reply = data.content?.[0]?.text || "I'm here to help! Please try again.";
+      setMessages(m => [...m, { role: "ai", text: reply }]);
+    } catch {
+      setMessages(m => [...m, { role: "ai", text: "Sorry, I'm having trouble connecting. Please try again." }]);
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div style={{
+      position: "fixed", bottom: 90, right: 24, width: 360, height: 500,
+      background: "rgba(10,10,30,0.95)", backdropFilter: "blur(30px)",
+      border: "1px solid rgba(0,212,170,0.3)", borderRadius: 20,
+      display: "flex", flexDirection: "column", zIndex: 1000,
+      boxShadow: "0 30px 80px rgba(0,212,170,0.15)"
+    }}>
+      <div style={{ padding: "16px 20px", borderBottom: "1px solid rgba(255,255,255,0.1)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div>
+          <div style={{ color: "#00d4aa", fontWeight: 700, fontSize: 15 }}>🤖 UniVerseAI Assistant</div>
+          <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 11 }}>AI-powered academic helper</div>
+        </div>
+        <button onClick={onClose} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.5)", cursor: "pointer", fontSize: 18 }}>✕</button>
+      </div>
+      <div style={{ flex: 1, overflowY: "auto", padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+        {messages.map((m, i) => (
+          <div key={i} style={{
+            alignSelf: m.role === "user" ? "flex-end" : "flex-start",
+            maxWidth: "85%",
+            background: m.role === "user" ? "rgba(0,212,170,0.2)" : "rgba(255,255,255,0.05)",
+            border: `1px solid ${m.role === "user" ? "rgba(0,212,170,0.3)" : "rgba(255,255,255,0.1)"}`,
+            borderRadius: m.role === "user" ? "18px 18px 4px 18px" : "18px 18px 18px 4px",
+            padding: "10px 14px", fontSize: 13, color: "rgba(255,255,255,0.85)", lineHeight: 1.5
+          }}>{m.text}</div>
+        ))}
+        {loading && <div style={{ alignSelf: "flex-start", color: "#00d4aa", fontSize: 13 }}>● ● ●</div>}
+        <div ref={endRef} />
+      </div>
+      <div style={{ padding: 16, borderTop: "1px solid rgba(255,255,255,0.1)", display: "flex", gap: 8 }}>
+        <input
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          onKeyDown={e => e.key === "Enter" && send()}
+          placeholder="Ask anything..."
+          style={{
+            flex: 1, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.15)",
+            borderRadius: 10, padding: "10px 14px", color: "#fff", fontSize: 13, outline: "none"
+          }}
+        />
+        <button onClick={send} style={{
+          background: "linear-gradient(135deg, #00d4aa, #4ecdc4)", border: "none",
+          borderRadius: 10, width: 40, cursor: "pointer", color: "#000", fontWeight: 700, fontSize: 16
+        }}>→</button>
+      </div>
+    </div>
+  );
+}
+
+function LoginScreen({ onLogin }) {
+  const [selectedRole, setSelectedRole] = useState(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [captcha] = useState(`${Math.floor(Math.random() * 90 + 10)} + ${Math.floor(Math.random() * 10)}`);
+  const [captchaInput, setCaptchaInput] = useState("");
+  const [error, setError] = useState("");
+  const [step, setStep] = useState("role"); // role | login
+
+  const handleLogin = () => {
+    if (!email || !password) { setError("Please fill all fields"); return; }
+    onLogin(selectedRole);
+  };
+
+  if (step === "role") return (
+    <div style={{ minHeight: "100vh", background: "radial-gradient(ellipse at 20% 50%, #0a0a2e 0%, #000814 100%)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24 }}>
+      {/* Animated background */}
+      <div style={{ position: "fixed", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+        {[...Array(6)].map((_, i) => (
+          <div key={i} style={{
+            position: "absolute", borderRadius: "50%",
+            background: `radial-gradient(circle, ${["#00d4aa","#4ecdc4","#ff6b35","#45b7d1","#dda0dd","#ffe66d"][i]}22, transparent)`,
+            width: [400, 300, 500, 250, 350, 280][i],
+            height: [400, 300, 500, 250, 350, 280][i],
+            left: `${[10, 60, 30, 80, 5, 50][i]}%`,
+            top: `${[20, 70, 50, 20, 80, 40][i]}%`,
+            animation: `float ${[8, 12, 10, 7, 11, 9][i]}s ease-in-out infinite alternate`,
+          }} />
+        ))}
+      </div>
+      <style>{`@keyframes float { from { transform: translate(0,0) scale(1); } to { transform: translate(30px,20px) scale(1.1); } }`}</style>
+
+      <div style={{ textAlign: "center", marginBottom: 48, position: "relative" }}>
+        <div style={{ fontSize: 48, marginBottom: 8 }}>🌌</div>
+        <h1 style={{ fontSize: 42, fontWeight: 900, background: "linear-gradient(135deg, #00d4aa, #4ecdc4, #fff)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", margin: 0, letterSpacing: -2 }}>UniVerseAI</h1>
+        <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 15, marginTop: 8, letterSpacing: 2 }}>SMART UNIVERSITY ERP ECOSYSTEM</p>
+      </div>
+
+      <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 24, padding: "32px", backdropFilter: "blur(30px)", maxWidth: 700, width: "100%", position: "relative" }}>
+        <h2 style={{ color: "#fff", textAlign: "center", marginBottom: 24, fontWeight: 700, fontSize: 18 }}>Select Your Role to Continue</h2>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 12 }}>
+          {ROLES.map(r => (
+            <button key={r.id} onClick={() => { setSelectedRole(r.id); setStep("login"); }}
+              style={{
+                background: "rgba(255,255,255,0.04)", border: `1px solid ${r.color}44`,
+                borderRadius: 14, padding: "16px 12px", cursor: "pointer",
+                display: "flex", flexDirection: "column", alignItems: "center", gap: 8,
+                transition: "all 0.2s",
+              }}
+              onMouseEnter={e => { e.currentTarget.style.background = `${r.color}22`; e.currentTarget.style.borderColor = r.color; e.currentTarget.style.transform = "scale(1.04)"; }}
+              onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.04)"; e.currentTarget.style.borderColor = `${r.color}44`; e.currentTarget.style.transform = "scale(1)"; }}
+            >
+              <span style={{ fontSize: 28 }}>{r.icon}</span>
+              <span style={{ color: "#fff", fontSize: 12, fontWeight: 600, textAlign: "center" }}>{r.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  const role = ROLES.find(r => r.id === selectedRole);
+  return (
+    <div style={{ minHeight: "100vh", background: "radial-gradient(ellipse at 20% 50%, #0a0a2e 0%, #000814 100%)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+      <div style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 24, padding: 40, backdropFilter: "blur(30px)", width: "100%", maxWidth: 420 }}>
+        <button onClick={() => setStep("role")} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.4)", cursor: "pointer", fontSize: 13, marginBottom: 24 }}>← Back to roles</button>
+        <div style={{ textAlign: "center", marginBottom: 32 }}>
+          <span style={{ fontSize: 44 }}>{role?.icon}</span>
+          <h2 style={{ color: "#fff", fontWeight: 800, fontSize: 22, margin: "8px 0 4px" }}>{role?.label}</h2>
+          <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 13 }}>Sign in to your UniVerseAI portal</p>
+        </div>
+        {error && <div style={{ background: "#ff6b6b22", border: "1px solid #ff6b6b44", borderRadius: 10, padding: "10px 14px", color: "#ff6b6b", fontSize: 13, marginBottom: 16 }}>{error}</div>}
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          {[["Email / ID", "text", email, setEmail], ["Password", "password", password, setPassword]].map(([label, type, val, setter]) => (
+            <div key={label}>
+              <label style={{ color: "rgba(255,255,255,0.5)", fontSize: 12, fontWeight: 600, display: "block", marginBottom: 6 }}>{label}</label>
+              <input type={type} value={val} onChange={e => setter(e.target.value)}
+                style={{ width: "100%", background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 12, padding: "12px 16px", color: "#fff", fontSize: 14, outline: "none", boxSizing: "border-box" }} />
+            </div>
+          ))}
+          <div>
+            <label style={{ color: "rgba(255,255,255,0.5)", fontSize: 12, fontWeight: 600, display: "block", marginBottom: 6 }}>CAPTCHA: {captcha} = ?</label>
+            <input value={captchaInput} onChange={e => setCaptchaInput(e.target.value)}
+              style={{ width: "100%", background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 12, padding: "12px 16px", color: "#fff", fontSize: 14, outline: "none", boxSizing: "border-box" }} />
+          </div>
+          <button onClick={handleLogin} style={{
+            background: `linear-gradient(135deg, ${role?.color}, ${role?.color}aa)`,
+            border: "none", borderRadius: 12, padding: "14px", color: "#000", fontWeight: 800, fontSize: 15,
+            cursor: "pointer", marginTop: 8, letterSpacing: 0.5,
+          }}>Sign In →</button>
+          <p style={{ color: "rgba(255,255,255,0.3)", fontSize: 12, textAlign: "center" }}>Use any credentials for demo</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Dashboard panels
+function SuperAdminDashboard() {
+  return (
+    <div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 16, marginBottom: 24 }}>
+        <StatCard icon="🎓" label="Total Students" value="12,847" sub="+8.2% this sem" color="#00d4aa" trend="up" />
+        <StatCard icon="👨‍🏫" label="Faculty Members" value="847" sub="+12 new joins" color="#4ecdc4" trend="up" />
+        <StatCard icon="🏛️" label="Departments" value="18" sub="3 new programs" color="#ff6b35" trend="up" />
+        <StatCard icon="💰" label="Revenue (₹Cr)" value="24.8" sub="+12% YoY" color="#ffe66d" trend="up" />
+        <StatCard icon="📊" label="Avg Attendance" value="87.4%" sub="-1.2% last month" color="#dda0dd" trend="down" />
+        <StatCard icon="🏆" label="Placement Rate" value="94.2%" sub="+3.1% YoY" color="#f1948a" trend="up" />
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 20 }}>
+        <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 16, padding: 24 }}>
+          <h3 style={{ color: "#fff", marginBottom: 20, fontWeight: 700 }}>Performance Trends</h3>
+          <ResponsiveContainer width="100%" height={200}>
+            <AreaChart data={performanceData}>
+              <defs>
+                <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#00d4aa" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="#00d4aa" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+              <XAxis dataKey="month" stroke="rgba(255,255,255,0.3)" tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11 }} />
+              <YAxis stroke="rgba(255,255,255,0.3)" tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11 }} />
+              <Tooltip contentStyle={{ background: "#0a0a2e", border: "1px solid #00d4aa44", borderRadius: 10, color: "#fff" }} />
+              <Area type="monotone" dataKey="score" stroke="#00d4aa" fill="url(#g1)" strokeWidth={2} />
+              <Area type="monotone" dataKey="attendance" stroke="#4ecdc4" fill="none" strokeWidth={2} strokeDasharray="4 4" />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+        <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 16, padding: 24 }}>
+          <h3 style={{ color: "#fff", marginBottom: 20, fontWeight: 700 }}>Grade Distribution</h3>
+          <ResponsiveContainer width="100%" height={200}>
+            <PieChart>
+              <Pie data={pieData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} dataKey="value" paddingAngle={3}>
+                {pieData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
+              </Pie>
+              <Tooltip contentStyle={{ background: "#0a0a2e", border: "1px solid #ffffff22", borderRadius: 8, color: "#fff" }} />
+            </PieChart>
+          </ResponsiveContainer>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+            {pieData.map(d => (
+              <div key={d.name} style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                <div style={{ width: 8, height: 8, borderRadius: "50%", background: d.color }} />
+                <span style={{ fontSize: 11, color: "rgba(255,255,255,0.5)" }}>{d.name}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div style={{ marginTop: 20, background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 16, padding: 24 }}>
+        <h3 style={{ color: "#fff", marginBottom: 20, fontWeight: 700 }}>Department Overview</h3>
+        <ResponsiveContainer width="100%" height={180}>
+          <BarChart data={deptData}>
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+            <XAxis dataKey="name" stroke="rgba(255,255,255,0.3)" tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11 }} />
+            <YAxis stroke="rgba(255,255,255,0.3)" tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11 }} />
+            <Tooltip contentStyle={{ background: "#0a0a2e", border: "1px solid #ffffff22", borderRadius: 8, color: "#fff" }} />
+            <Bar dataKey="students" fill="#00d4aa" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="avg" fill="#ff6b35" radius={[4, 4, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+function StudentDashboard() {
+  return (
+    <div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 16, marginBottom: 24 }}>
+        <StatCard icon="📊" label="Overall CGPA" value="8.7" sub="+0.3 this sem" color="#00d4aa" trend="up" />
+        <StatCard icon="✅" label="Attendance" value="74%" sub="Needs attention!" color="#ffe66d" trend="down" />
+        <StatCard icon="📝" label="Assignments" value="12/15" sub="3 pending" color="#4ecdc4" trend="up" />
+        <StatCard icon="🏆" label="Rank" value="#23" sub="in batch of 450" color="#ff6b35" trend="up" />
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+        <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 16, padding: 24 }}>
+          <h3 style={{ color: "#fff", marginBottom: 20, fontWeight: 700 }}>My Performance</h3>
+          <ResponsiveContainer width="100%" height={200}>
+            <LineChart data={performanceData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+              <XAxis dataKey="month" stroke="rgba(255,255,255,0.3)" tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11 }} />
+              <YAxis stroke="rgba(255,255,255,0.3)" tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11 }} />
+              <Tooltip contentStyle={{ background: "#0a0a2e", border: "1px solid #96ceb444", borderRadius: 8, color: "#fff" }} />
+              <Line type="monotone" dataKey="score" stroke="#96ceb4" strokeWidth={3} dot={{ fill: "#96ceb4", r: 4 }} />
+              <Line type="monotone" dataKey="assignments" stroke="#4ecdc4" strokeWidth={2} strokeDasharray="4 4" dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+        <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 16, padding: 24 }}>
+          <h3 style={{ color: "#fff", marginBottom: 16, fontWeight: 700 }}>Upcoming Schedule</h3>
+          {[
+            { time: "9:00 AM", subject: "Data Structures", room: "CS-201", type: "Lecture" },
+            { time: "11:00 AM", subject: "DBMS Lab", room: "Lab-3", type: "Lab" },
+            { time: "2:00 PM", subject: "AI/ML", room: "CS-301", type: "Lecture" },
+            { time: "4:00 PM", subject: "Project Review", room: "Seminar", type: "Review" },
+          ].map((s, i) => (
+            <div key={i} style={{ display: "flex", gap: 12, alignItems: "center", padding: "10px 0", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+              <div style={{ color: "#00d4aa", fontSize: 12, fontWeight: 700, width: 70, flexShrink: 0 }}>{s.time}</div>
+              <div>
+                <div style={{ color: "#fff", fontSize: 13, fontWeight: 600 }}>{s.subject}</div>
+                <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 11 }}>{s.room} · {s.type}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AccountantDashboard() {
+  return (
+    <div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 16, marginBottom: 24 }}>
+        <StatCard icon="💰" label="Total Collected" value="₹3.4Cr" sub="+11% this month" color="#00d4aa" trend="up" />
+        <StatCard icon="⚠️" label="Pending Fees" value="₹21L" sub="48 students" color="#ff6b6b" trend="up" />
+        <StatCard icon="🎓" label="Scholarships" value="₹8.2L" sub="23 pending disbursals" color="#ffe66d" trend="up" />
+        <StatCard icon="👥" label="Payroll" value="₹1.2Cr" sub="847 employees" color="#4ecdc4" trend="up" />
+      </div>
+      <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 16, padding: 24 }}>
+        <h3 style={{ color: "#fff", marginBottom: 20, fontWeight: 700 }}>Fee Collection vs Pending</h3>
+        <ResponsiveContainer width="100%" height={220}>
+          <BarChart data={feeData}>
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+            <XAxis dataKey="month" stroke="rgba(255,255,255,0.3)" tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11 }} />
+            <YAxis stroke="rgba(255,255,255,0.3)" tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11 }} />
+            <Tooltip contentStyle={{ background: "#0a0a2e", border: "1px solid #ffffff22", borderRadius: 8, color: "#fff" }} formatter={v => `₹${(v / 100000).toFixed(1)}L`} />
+            <Bar dataKey="collected" fill="#00d4aa" radius={[4, 4, 0, 0]} name="Collected" />
+            <Bar dataKey="pending" fill="#ff6b6b" radius={[4, 4, 0, 0]} name="Pending" />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+function PlacementDashboard() {
+  return (
+    <div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 16, marginBottom: 24 }}>
+        <StatCard icon="✅" label="Placed Students" value="892" sub="94.2% of batch" color="#00d4aa" trend="up" />
+        <StatCard icon="🏢" label="Companies Visited" value="124" sub="+18 this year" color="#4ecdc4" trend="up" />
+        <StatCard icon="💰" label="Highest Package" value="₹42 LPA" sub="Google offer" color="#ffe66d" trend="up" />
+        <StatCard icon="📊" label="Avg Package" value="₹8.4 LPA" sub="+1.2 LPA YoY" color="#ff6b35" trend="up" />
+      </div>
+      <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 16, padding: 24 }}>
+        <h3 style={{ color: "#fff", marginBottom: 20, fontWeight: 700 }}>Top Recruiters & Packages (LPA)</h3>
+        <ResponsiveContainer width="100%" height={200}>
+          <BarChart data={placementData} layout="vertical">
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+            <XAxis type="number" stroke="rgba(255,255,255,0.3)" tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11 }} />
+            <YAxis dataKey="company" type="category" stroke="rgba(255,255,255,0.3)" tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11 }} width={80} />
+            <Tooltip contentStyle={{ background: "#0a0a2e", border: "1px solid #ffffff22", borderRadius: 8, color: "#fff" }} />
+            <Bar dataKey="package" fill="#f7dc6f" radius={[0, 4, 4, 0]} name="Package (LPA)" />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+function GenericDashboard({ role }) {
+  const icons = ["📋", "👥", "📊", "⚙️", "📁", "🔔"];
+  const roleColors = { hod: "#ffeaa7", librarian: "#98d8c8", hostel: "#82e0aa", transport: "#85c1e9", parent: "#f1948a", alumni: "#a9cce3", faculty: "#45b7d1" };
+  const c = roleColors[role] || "#00d4aa";
+  return (
+    <div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16, marginBottom: 24 }}>
+        {["Total Records", "Active Today", "Pending Actions", "Completed", "Reports", "Alerts"].map((l, i) => (
+          <StatCard key={l} icon={icons[i]} label={l} value={[248, 127, 12, 891, 34, 5][i]} sub="Updated now" color={c} trend="up" />
+        ))}
+      </div>
+      <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 16, padding: 24 }}>
+        <h3 style={{ color: "#fff", marginBottom: 20, fontWeight: 700 }}>Activity Overview</h3>
+        <ResponsiveContainer width="100%" height={200}>
+          <AreaChart data={performanceData}>
+            <defs>
+              <linearGradient id="gc" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor={c} stopOpacity={0.3} />
+                <stop offset="95%" stopColor={c} stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+            <XAxis dataKey="month" stroke="rgba(255,255,255,0.3)" tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11 }} />
+            <YAxis stroke="rgba(255,255,255,0.3)" tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 11 }} />
+            <Tooltip contentStyle={{ background: "#0a0a2e", border: `1px solid ${c}44`, borderRadius: 8, color: "#fff" }} />
+            <Area type="monotone" dataKey="score" stroke={c} fill="url(#gc)" strokeWidth={2} />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+function ERP_Module({ module, role }) {
+  const items = {
+    "Students": ["Arun Kumar - CSE A - CGPA 8.9", "Priya Sharma - ECE B - CGPA 7.6", "Rahul Dev - MECH - CGPA 8.1", "Sneha Patel - CSE C - CGPA 9.2", "Vikram Singh - Civil - CGPA 7.8"],
+    "My Classes": ["Data Structures (CSE-A) - Mon/Wed 9AM", "DBMS (CSE-B) - Tue/Thu 11AM", "AI/ML Elective - Fri 2PM"],
+    "Books": ["Introduction to Algorithms - Available", "Database Systems - Issued", "Machine Learning - Available", "Operating Systems - Available", "Computer Networks - Issued"],
+    "Companies": ["Google - 8 offers - ₹42 LPA", "Amazon - 12 offers - ₹38 LPA", "Microsoft - 10 offers - ₹35 LPA", "Infosys - 45 offers - ₹12 LPA"],
+    "Routes": ["Route 1: Main Gate → Gandhi Nagar (32 students)", "Route 2: Bus Stand → College (48 students)", "Route 3: East Campus Loop (27 students)"],
+    "Rooms": ["Block A - 48/50 occupied", "Block B - 40/50 occupied", "Block C - 35/40 occupied (Girls)"],
+  };
+  const data = items[module] || ["Sample record 1", "Sample record 2", "Sample record 3", "Sample record 4", "Sample record 5"];
+
+  return (
+    <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 16, padding: 24 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+        <h3 style={{ color: "#fff", fontWeight: 700, margin: 0 }}>{module}</h3>
+        <button style={{ background: "rgba(0,212,170,0.15)", border: "1px solid #00d4aa44", borderRadius: 8, padding: "6px 14px", color: "#00d4aa", fontSize: 12, cursor: "pointer", fontWeight: 600 }}>+ Add New</button>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
+        {data.map((item, i) => (
+          <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <div style={{ width: 32, height: 32, borderRadius: 8, background: "rgba(0,212,170,0.15)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14 }}>
+                {["👤", "📚", "📋", "🏢", "🚌", "🏠"][i % 6]}
+              </div>
+              <span style={{ color: "rgba(255,255,255,0.8)", fontSize: 13 }}>{item}</span>
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button style={{ background: "none", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 6, padding: "4px 10px", color: "rgba(255,255,255,0.5)", cursor: "pointer", fontSize: 11 }}>View</button>
+              <button style={{ background: "none", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 6, padding: "4px 10px", color: "rgba(255,255,255,0.5)", cursor: "pointer", fontSize: 11 }}>Edit</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// MAIN APP
+// ============================================================
+export default function App() {
+  const [currentRole, setCurrentRole] = useState(null);
+  const [activeModule, setActiveModule] = useState("Dashboard");
+  const [darkMode, setDarkMode] = useState(true);
+  const [showChat, setShowChat] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [notifications] = useState(3);
+
+  const role = ROLES.find(r => r.id === currentRole);
+  const navItems = currentRole ? modules[currentRole] || [] : [];
+  const insights = aiInsights[currentRole] || aiInsights.super_admin;
+
+  if (!currentRole) return <LoginScreen onLogin={(r) => { setCurrentRole(r); setActiveModule("Dashboard"); }} />;
+
+  const renderContent = () => {
+    if (activeModule === "Dashboard") {
+      if (currentRole === "super_admin") return <SuperAdminDashboard />;
+      if (currentRole === "student") return <StudentDashboard />;
+      if (currentRole === "accountant") return <AccountantDashboard />;
+      if (currentRole === "placement") return <PlacementDashboard />;
+      return <GenericDashboard role={currentRole} />;
+    }
+    return <ERP_Module module={activeModule} role={currentRole} />;
+  };
+
+  return (
+    <div style={{ display: "flex", minHeight: "100vh", background: "#050510", fontFamily: "'Sora', 'Segoe UI', sans-serif", color: "#fff" }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800;900&display=swap');
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(0,212,170,0.3); border-radius: 4px; }
+        input { font-family: inherit; }
+        button { font-family: inherit; }
+      `}</style>
+
+      {/* SIDEBAR */}
+      <div style={{
+        width: sidebarOpen ? 240 : 64, transition: "width 0.3s ease",
+        background: "rgba(255,255,255,0.02)", borderRight: "1px solid rgba(255,255,255,0.06)",
+        backdropFilter: "blur(20px)", display: "flex", flexDirection: "column",
+        position: "sticky", top: 0, height: "100vh", flexShrink: 0, overflow: "hidden"
+      }}>
+        <div style={{ padding: sidebarOpen ? "24px 20px" : "24px 12px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span style={{ fontSize: 28, flexShrink: 0 }}>🌌</span>
+            {sidebarOpen && <div>
+              <div style={{ fontSize: 16, fontWeight: 900, background: "linear-gradient(135deg, #00d4aa, #4ecdc4)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>UniVerseAI</div>
+              <div style={{ fontSize: 9, color: "rgba(255,255,255,0.3)", letterSpacing: 1.5 }}>SMART ERP</div>
+            </div>}
+          </div>
+        </div>
+
+        {sidebarOpen && role && (
+          <div style={{ padding: "16px 20px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ width: 36, height: 36, borderRadius: 10, background: `${role.color}22`, border: `1px solid ${role.color}44`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 }}>{role.icon}</div>
+              <div>
+                <div style={{ color: "#fff", fontSize: 13, fontWeight: 600 }}>{role.label}</div>
+                <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 11 }}>Logged in</div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <nav style={{ flex: 1, padding: "12px 8px", overflowY: "auto" }}>
+          {navItems.map(item => (
+            <button key={item} onClick={() => setActiveModule(item)} style={{
+              width: "100%", display: "flex", alignItems: "center", gap: 10,
+              padding: sidebarOpen ? "10px 12px" : "10px", borderRadius: 10,
+              background: activeModule === item ? `${role?.color}22` : "none",
+              border: `1px solid ${activeModule === item ? `${role?.color}44` : "transparent"}`,
+              cursor: "pointer", transition: "all 0.15s", marginBottom: 2, textAlign: "left",
+              color: activeModule === item ? "#fff" : "rgba(255,255,255,0.5)",
+            }}>
+              <span style={{ fontSize: 16, flexShrink: 0 }}>
+                {["Dashboard", "Overview"].includes(item) ? "🏠" :
+                  item.includes("Student") ? "🎓" : item.includes("Faculty") ? "👨‍🏫" :
+                    item.includes("Fee") ? "💰" : item.includes("Attend") ? "✅" :
+                      item.includes("Exam") ? "📝" : item.includes("Report") ? "📊" :
+                        item.includes("AI") ? "🤖" : item.includes("Place") ? "💼" :
+                          item.includes("Lib") ? "📚" : item.includes("Hostel") ? "🏠" :
+                            item.includes("Transport") ? "🚌" : item.includes("Leave") ? "📋" : "⚙️"}
+              </span>
+              {sidebarOpen && <span style={{ fontSize: 13, fontWeight: 500, whiteSpace: "nowrap" }}>{item}</span>}
+            </button>
+          ))}
+        </nav>
+
+        <div style={{ padding: 12, borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+          <button onClick={() => setCurrentRole(null)} style={{
+            width: "100%", display: "flex", alignItems: "center", gap: 10,
+            padding: "10px 12px", borderRadius: 10, background: "rgba(255,107,107,0.1)",
+            border: "1px solid rgba(255,107,107,0.2)", cursor: "pointer", color: "#ff6b6b", fontSize: 13
+          }}>
+            <span>🚪</span>{sidebarOpen && "Logout"}
+          </button>
+        </div>
+      </div>
+
+      {/* MAIN */}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: "100vh", overflow: "hidden" }}>
+        {/* TOPBAR */}
+        <div style={{
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          padding: "0 24px", height: 64, flexShrink: 0,
+          background: "rgba(255,255,255,0.02)", borderBottom: "1px solid rgba(255,255,255,0.06)",
+          backdropFilter: "blur(20px)", position: "sticky", top: 0, zIndex: 10
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <button onClick={() => setSidebarOpen(!sidebarOpen)} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.5)", cursor: "pointer", fontSize: 20 }}>☰</button>
+            <div>
+              <h1 style={{ fontSize: 18, fontWeight: 700, color: "#fff", margin: 0 }}>{activeModule}</h1>
+              <div style={{ fontSize: 11, color: "rgba(255,255,255,0.3)" }}>UniVerseAI ERP · {role?.label}</div>
+            </div>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <button onClick={() => setDarkMode(!darkMode)} style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, width: 36, height: 36, cursor: "pointer", fontSize: 16 }}>
+              {darkMode ? "☀️" : "🌙"}
+            </button>
+            <div style={{ position: "relative" }}>
+              <button style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, width: 36, height: 36, cursor: "pointer", fontSize: 16 }}>🔔</button>
+              {notifications > 0 && <div style={{ position: "absolute", top: -4, right: -4, width: 16, height: 16, background: "#ff6b6b", borderRadius: "50%", fontSize: 10, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700 }}>{notifications}</div>}
+            </div>
+            <div style={{ width: 36, height: 36, borderRadius: 8, background: `${role?.color}22`, border: `1px solid ${role?.color}44`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 }}>{role?.icon}</div>
+          </div>
+        </div>
+
+        {/* CONTENT */}
+        <div style={{ flex: 1, padding: 24, overflowY: "auto", display: "flex", gap: 20 }}>
+          {/* Main content */}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            {renderContent()}
+          </div>
+
+          {/* AI Panel */}
+          <div style={{ width: 280, flexShrink: 0 }}>
+            <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(0,212,170,0.15)", borderRadius: 16, padding: 20, position: "sticky", top: 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
+                <span style={{ fontSize: 20 }}>🤖</span>
+                <div>
+                  <div style={{ color: "#00d4aa", fontWeight: 700, fontSize: 14 }}>AI Insights</div>
+                  <div style={{ color: "rgba(255,255,255,0.3)", fontSize: 11 }}>Powered by Gemini</div>
+                </div>
+              </div>
+              {insights.map((insight, i) => <AIInsightCard key={i} insight={insight} />)}
+              <button onClick={() => setShowChat(true)} style={{
+                width: "100%", marginTop: 8,
+                background: "linear-gradient(135deg, rgba(0,212,170,0.2), rgba(78,205,196,0.1))",
+                border: "1px solid rgba(0,212,170,0.3)", borderRadius: 10,
+                padding: "12px", color: "#00d4aa", fontSize: 13, fontWeight: 700,
+                cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8
+              }}>
+                💬 Ask AI Assistant
+              </button>
+            </div>
+
+            {/* Quick Modules */}
+            <div style={{ marginTop: 16, background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 16, padding: 20 }}>
+              <div style={{ color: "#fff", fontWeight: 700, fontSize: 14, marginBottom: 14 }}>ERP Modules</div>
+              {[
+                { label: "Student Info", icon: "🎓" },
+                { label: "Attendance", icon: "✅" },
+                { label: "Examination", icon: "📝" },
+                { label: "Library", icon: "📚" },
+                { label: "Finance", icon: "💰" },
+                { label: "Placement", icon: "💼" },
+              ].map(m => (
+                <div key={m.label} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 0", borderBottom: "1px solid rgba(255,255,255,0.05)", cursor: "pointer" }}
+                  onClick={() => setActiveModule(m.label.split(" ")[0])}>
+                  <span style={{ fontSize: 14 }}>{m.icon}</span>
+                  <span style={{ color: "rgba(255,255,255,0.6)", fontSize: 13 }}>{m.label}</span>
+                  <span style={{ marginLeft: "auto", color: "rgba(255,255,255,0.2)", fontSize: 11 }}>→</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* AI CHAT BOT */}
+      {showChat && <ChatBot onClose={() => setShowChat(false)} />}
+
+      {/* FAB */}
+      {!showChat && (
+        <button onClick={() => setShowChat(true)} style={{
+          position: "fixed", bottom: 24, right: 24, width: 56, height: 56,
+          background: "linear-gradient(135deg, #00d4aa, #4ecdc4)",
+          border: "none", borderRadius: "50%", cursor: "pointer",
+          fontSize: 24, boxShadow: "0 8px 32px rgba(0,212,170,0.4)",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          zIndex: 999,
+          animation: "pulse 2s ease-in-out infinite"
+        }}>🤖</button>
+      )}
+      <style>{`@keyframes pulse { 0%,100%{box-shadow:0 8px 32px rgba(0,212,170,0.4)} 50%{box-shadow:0 8px 48px rgba(0,212,170,0.7)} }`}</style>
+    </div>
+  );
+}

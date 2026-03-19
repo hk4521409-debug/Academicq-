@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Academic Assistant - Register</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body class="light-mode">
+    <div class="loader" id="loader"></div>
+    <div class="container auth-container">
+        <div class="auth-card glass-panel fade-in">
+            <h2>Create an Account</h2>
+            <div id="messageBox" class="message-box"></div>
+            <form id="registerForm" onsubmit="handleRegister(event)">
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" required placeholder="John Doe">
+                </div>
+                <div class="form-group">
+                    <label for="email">Email ID</label>
+                    <input type="email" id="email" required placeholder="name@college.edu">
+                </div>
+                <div class="form-group">
+                    <label for="regno">Register Number / Staff ID</label>
+                    <input type="text" id="regno" required placeholder="REG12345">
+                </div>
+                <div class="form-group">
+                    <label for="department">Department</label>
+                    <input type="text" id="department" required placeholder="Electronic and Communication Engineering">
+                </div>
+                <div class="form-group">
+                    <label for="role">Role</label>
+                    <select id="role" required>
+                        <option value="Student">Student</option>
+                        <option value="Faculty">Faculty</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="123456">Password</label>
+                    <input type="123456" id="password" required placeholder="••••••••">
+                </div>
+                <div class="form-group">
+                    <label for="cpassword">Confirm Password</label>
+                    <input type="123456 id="123456" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Register</button>
+            </form>
+            <p class="auth-link">Already have an account? <a href="/login">Login here</a></p>
+            <p class="auth-link"><a href="/">Back to Home</a></p>
+        </div>
+    </div>
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            document.getElementById('loader').style.display = 'none';
+        });
+    </script>
+</body>
+
+</html>

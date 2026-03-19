@@ -1,0 +1,5 @@
+{
+  "name": "Academic AI Assistant",
+  "description": "An efficient academic research and writing assistant powered by Gemini.",
+  "requestFramePermissions": []
+}
